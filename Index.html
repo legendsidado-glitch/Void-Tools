@@ -3,989 +3,867 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Galactic Neon | Cosmic Dashboard</title>
+    <title>Void Tools| Usefull Tools To Purchase</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
-
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
     <style>
         :root {
-            --neon-purple: #9d00ff;
-            --neon-blue: #00d4ff;
-            --neon-pink: #ff00bd;
-            --galaxy-dark: #020205;
-            --glass-bg: rgba(10, 10, 25, 0.7);
-            --glass-border: rgba(255, 255, 255, 0.1);
+            --neon-purple: #bc13fe;
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00c1;
+            --deep-space: #050505;
         }
 
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--galaxy-dark);
-            color: #e2e8f0;
-            overflow-x: hidden;
             margin: 0;
+            overflow: hidden;
+            background-color: var(--deep-space);
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
         }
 
-        .font-orbitron { font-family: 'Orbitron', sans-serif; }
-
-        /* Glassmorphism */
-        .glass-panel {
-            background: var(--glass-bg);
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
             backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid var(--glass-border);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
         }
 
-        .neon-border-blue { border-color: var(--neon-blue); box-shadow: 0 0 15px var(--neon-blue); }
-        .neon-text-purple { color: var(--neon-purple); text-shadow: 0 0 10px var(--neon-purple); }
-        .neon-glow-pink:hover { box-shadow: 0 0 20px var(--neon-pink); }
+        .neon-border-purple { border: 1px solid var(--neon-purple); box-shadow: 0 0 10px var(--neon-purple); }
+        .neon-border-blue { border: 1px solid var(--neon-blue); box-shadow: 0 0 10px var(--neon-blue); }
+        .neon-text-purple { color: var(--neon-purple); text-shadow: 0 0 5px var(--neon-purple); }
+        .neon-text-blue { color: var(--neon-blue); text-shadow: 0 0 5px var(--neon-blue); }
+
+        .sidebar-icon {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .sidebar-icon:hover {
+            transform: scale(1.1) translateX(5px);
+            color: var(--neon-blue);
+            text-shadow: 0 0 15px var(--neon-blue);
+        }
 
         /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
         ::-webkit-scrollbar-thumb { background: var(--neon-purple); border-radius: 10px; }
 
-        /* Background Canvas */
-        #galaxy-canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: -1;
-            pointer-events: none;
-        }
-
-        /* Loading Screen */
+        .hidden-section { display: none !important; }
+        
         #loading-screen {
             position: fixed;
             inset: 0;
-            background: #000;
-            z-index: 1000;
+            z-index: 9999;
+            background: black;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            transition: opacity 0.8s ease-out;
         }
 
-        /* Navigation Tooltip */
-        .nav-tooltip {
-            position: absolute;
-            left: 100%;
-            margin-left: 1rem;
-            padding: 0.5rem 1rem;
-            background: var(--neon-blue);
-            color: black;
-            font-weight: bold;
-            border-radius: 4px;
-            opacity: 0;
-            pointer-events: none;
-            transition: all 0.3s ease;
-            white-space: nowrap;
+        .orbitron { font-family: 'Orbitron', sans-serif; }
+
+        canvas#bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
         }
 
-        .nav-item:hover .nav-tooltip {
-            opacity: 1;
-            transform: translateX(10px);
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 20px rgba(188, 19, 254, 0.3);
         }
 
         /* Shutdown Overlay */
         #shutdown-overlay {
+            display: none;
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.95);
-            z-index: 2000;
+            z-index: 10000;
+            background: radial-gradient(circle, #1a001a 0%, #000 100%);
             display: none;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             text-align: center;
         }
-
-        /* Animations */
-        @keyframes float {
-            0% { transform: translateY(0px); }
-            50% { transform: translateY(-10px); }
-            100% { transform: translateY(0px); }
-        }
-
-        .animate-float { animation: float 4s ease-in-out infinite; }
-
-        /* Mobile specific adjustments */
-        @media (max-width: 768px) {
-            #sidebar {
-                bottom: 0;
-                top: auto;
-                left: 0;
-                width: 100%;
-                height: 64px;
-                flex-direction: row;
-                border-right: none;
-                border-top: 1px solid var(--glass-border);
-            }
-            #main-content { margin-left: 0; margin-bottom: 64px; }
-            .nav-tooltip { display: none; }
-        }
-
-        #recalibrate-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(2, 2, 5, 0.8);
-            backdrop-filter: blur(8px);
-            z-index: 3000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            color: var(--neon-blue);
-            font-family: 'Orbitron', sans-serif;
-            pointer-events: none;
-            transition: opacity 0.3s ease;
-        }
-
-        .recalibrate-scanner {
-            width: 100%;
-            height: 2px;
-            background: var(--neon-blue);
-            position: absolute;
-            top: 0;
-            box-shadow: 0 0 15px var(--neon-blue);
-            animation: scan 1.5s linear infinite;
-        }
-
-        @keyframes scan {
-            0% { top: 0%; opacity: 0; }
-            50% { opacity: 1; }
-            100% { top: 100%; opacity: 0; }
-        }
     </style>
 </head>
 <body>
 
-    <canvas id="galaxy-canvas"></canvas>
-
-    <div id="recalibrate-overlay">
-        <div class="recalibrate-scanner"></div>
-        <div class="text-center">
-            <i data-lucide="refresh-cw" class="w-12 h-12 mb-4 mx-auto animate-spin"></i>
-            <h2 class="text-xl tracking-[0.3em] font-bold">RECALIBRATING OPTICS</h2>
-            <p class="text-xs mt-2 opacity-50 uppercase">Adjusting viewport to new sector coordinates...</p>
-        </div>
-    </div>
-
     <div id="loading-screen">
-        <div class="relative w-32 h-32 mb-8">
-            <div class="absolute inset-0 border-4 border-t-transparent border-purple-500 rounded-full animate-spin"></div>
-            <div class="absolute inset-2 border-4 border-b-transparent border-blue-500 rounded-full animate-spin" style="animation-direction: reverse;"></div>
+        <div class="relative w-48 h-48 mb-8">
+            <div class="absolute inset-0 border-4 border-purple-500 rounded-full animate-spin border-t-transparent shadow-[0_0_20px_purple]"></div>
+            <div class="absolute inset-4 border-4 border-blue-400 rounded-full animate-spin border-b-transparent shadow-[0_0_15px_cyan]" style="animation-direction: reverse; animation-duration: 1.5s;"></div>
             <div class="absolute inset-0 flex items-center justify-center">
-                <i data-lucide="zap" class="text-blue-400 w-8 h-8"></i>
+                <i class="fas fa-atom text-4xl text-white animate-pulse"></i>
             </div>
         </div>
-        <h1 class="font-orbitron text-2xl tracking-widest text-white mb-2">INITIALIZING COSMOS</h1>
-        <div class="w-64 h-1 bg-gray-800 rounded-full overflow-hidden">
+        <h1 class="orbitron text-2xl font-bold tracking-widest neon-text-purple">Void Tools Loading</h1>
+        <div class="w-64 h-1 bg-gray-800 rounded-full mt-4 overflow-hidden">
             <div id="loading-bar" class="h-full bg-gradient-to-r from-purple-500 to-blue-500 w-0 transition-all duration-300"></div>
         </div>
-        <p id="loading-status" class="mt-4 text-gray-400 text-xs uppercase tracking-widest">Warp Drive Charging...</p>
+        <p id="loading-status" class="mt-2 text-xs text-blue-300 uppercase tracking-tighter">Loading Data</p>
     </div>
 
-    <div id="app-container" class="hidden min-h-screen">
+    <!-- Background Canvas -->
+    <canvas id="bg-canvas"></canvas>
+
+    <nav class="fixed left-0 top-0 h-full w-20 flex flex-col items-center py-10 z-50 glass border-r border-white/10">
+        <div class="mb-12 cursor-pointer group">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center shadow-lg group-hover:rotate-12 transition-transform">
+                <i class="fas fa-galactic-republic text-white text-2xl"></i>
+            </div>
+        </div>
+
+        <div class="flex-1 flex flex-col gap-8">
+            <button onclick="switchTab('products')" class="sidebar-icon text-gray-400 text-xl relative group" title="Products">
+                <i class="fas fa-shopping-bag"></i>
+                <span class="absolute left-16 px-3 py-1 bg-purple-900/80 rounded text-sm opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Products</span>
+            </button>
+            <button onclick="switchTab('about')" class="sidebar-icon text-gray-400 text-xl relative group" title="About Me">
+                <i class="fas fa-user-astronaut"></i>
+                <span class="absolute left-16 px-3 py-1 bg-purple-900/80 rounded text-sm opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">About Me</span>
+            </button>
+            <button onclick="switchTab('settings')" class="sidebar-icon text-gray-400 text-xl relative group" title="Settings">
+                <i class="fas fa-cog"></i>
+                <span class="absolute left-16 px-3 py-1 bg-purple-900/80 rounded text-sm opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Settings</span>
+            </button>
+            <button onclick="switchTab('credits')" class="sidebar-icon text-gray-400 text-xl relative group" title="Credits">
+                <i class="fas fa-certificate"></i>
+                <span class="absolute left-16 px-3 py-1 bg-purple-900/80 rounded text-sm opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Credits</span>
+            </button>
+            <button onclick="openAdminGate()" class="sidebar-icon text-gray-400 text-xl relative group" title="Admin">
+                <i class="fas fa-terminal"></i>
+                <span class="absolute left-16 px-3 py-1 bg-purple-900/80 rounded text-sm opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Admin Panel</span>
+            </button>
+        </div>
+
+        <div class="mt-auto">
+            <div id="user-avatar-nav" class="w-10 h-10 rounded-full border border-blue-400/50 p-0.5 overflow-hidden">
+                <img src="https://placehold.co/100x100/111/fff?text=U" class="w-full h-full object-cover rounded-full">
+            </div>
+        </div>
+    </nav>
+
+    <main class="ml-20 min-h-screen p-8 lg:p-12 overflow-y-auto max-h-screen">
         
-        <!-- Sidebar Navigation -->
-        <nav id="sidebar" class="fixed left-0 top-0 h-full w-20 flex flex-col items-center py-8 glass-panel border-r z-50">
-            <div class="mb-12 cursor-pointer">
-                <i data-lucide="orbit" class="w-10 h-10 text-white animate-pulse"></i>
+        <!-- PRODUCTS SECTION -->
+        <section id="section-products" class="max-w-6xl mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-12 gap-6">
+                <div>
+                    <h2 class="orbitron text-4xl font-extrabold text-white mb-2">NEBULA <span class="neon-text-blue">CATALOG</span></h2>
+                    <p class="text-gray-400">Discover artifacts from the edge of the galaxy.</p>
+                </div>
+                <div class="relative w-full md:w-96">
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                    <input type="text" id="product-search" placeholder="Search cosmic products..." 
+                        class="w-full bg-white/5 border border-white/10 rounded-full py-3 pl-12 pr-6 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white transition-all">
+                </div>
+            </div>
+
+            <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Product cards injected here -->
             </div>
             
-            <div class="flex-1 flex flex-col gap-8">
-                <button onclick="switchView('products')" class="nav-item group relative p-3 rounded-xl transition-all hover:bg-blue-500/20 active:scale-95">
-                    <i data-lucide="package" class="w-6 h-6 text-blue-400"></i>
-                    <span class="nav-tooltip">Products</span>
-                </button>
-                <button onclick="switchView('about')" class="nav-item group relative p-3 rounded-xl transition-all hover:bg-purple-500/20 active:scale-95">
-                    <i data-lucide="user" class="w-6 h-6 text-purple-400"></i>
-                    <span class="nav-tooltip">About Me</span>
-                </button>
-                <button onclick="switchView('settings')" class="nav-item group relative p-3 rounded-xl transition-all hover:bg-pink-500/20 active:scale-95">
-                    <i data-lucide="settings" class="w-6 h-6 text-pink-400"></i>
-                    <span class="nav-tooltip">Settings</span>
-                </button>
-                <button onclick="switchView('admin')" class="nav-item group relative p-3 rounded-xl transition-all hover:bg-yellow-500/20 active:scale-95">
-                    <i data-lucide="shield-check" class="w-6 h-6 text-yellow-400"></i>
-                    <span class="nav-tooltip">Admin Panel</span>
-                </button>
+            <div id="no-products" class="hidden flex flex-col items-center justify-center py-20 text-center">
+                <i class="fas fa-ghost text-6xl text-purple-500/30 mb-4 animate-bounce"></i>
+                <h3 class="orbitron text-2xl text-white">Request Not Found</h3>
+                <p class="text-gray-500">The sector you're searching for is empty.</p>
             </div>
+        </section>
 
-            <div id="user-avatar-small" class="mt-auto cursor-pointer p-1 rounded-full border-2 border-transparent hover:border-blue-400 transition-all">
-                <img src="https://placehold.co/40x40/020205/white?text=A" alt="Profile" class="w-10 h-10 rounded-full">
-            </div>
-        </nav>
-
-        <!-- Main Content Area -->
-        <main id="main-content" class="ml-20 p-4 md:p-12 transition-all duration-500">
-            
-            <!-- Section: Products -->
-            <section id="view-products" class="view-section">
-                <div class="max-w-6xl mx-auto">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between mb-12 gap-6">
-                        <div>
-                            <h2 class="font-orbitron text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500">
-                                GALACTIC CATALOG
-                            </h2>
-                            <p class="text-gray-400 mt-2">Browse the finest artifacts from across the nebulas.</p>
-                        </div>
-                        <div class="relative group">
-                            <input type="text" id="product-search" placeholder="Locating artifacts..." 
-                                class="glass-panel w-full md:w-80 py-3 px-12 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
-                            <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-400"></i>
-                        </div>
+        <!-- ABOUT ME SECTION -->
+        <section id="section-about" class="hidden-section max-w-5xl mx-auto space-y-12 pb-20">
+            <div class="relative h-64 w-full rounded-3xl overflow-hidden glass border border-white/10 shadow-2xl">
+                <img id="about-banner" src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&q=80&w=2000" class="w-full h-full object-cover opacity-60">
+                <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+                <div class="absolute -bottom-12 left-10 flex items-end gap-6">
+                    <div class="w-32 h-32 rounded-3xl border-4 border-blue-500 shadow-[0_0_20px_rgba(0,243,255,0.5)] overflow-hidden">
+                        <img id="about-pfp" src="https://placehold.co/400x400/222/00f3ff?text=Explorer" class="w-full h-full object-cover">
                     </div>
-
-                    <div id="products-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        <!-- Products will be injected here -->
-                    </div>
-                    <div id="not-found" class="hidden text-center py-20 animate-pulse">
-                        <i data-lucide="telescope" class="w-20 h-20 mx-auto text-gray-600 mb-4"></i>
-                        <h3 class="font-orbitron text-2xl text-gray-500">REQUEST NOT FOUND</h3>
-                        <p class="text-gray-600">The deep space sensors could not locate your item.</p>
+                    <div class="pb-16">
+                        <h2 class="orbitron text-3xl font-bold text-white mb-1">Ayman <span class="neon-text-purple">Playing</span></h2>
+                        <p class="text-blue-300 tracking-widest text-sm uppercase">Lead Astro-Developer</p>
                     </div>
                 </div>
-            </section>
+            </div>
 
-            <!-- Section: About Me -->
-            <section id="view-about" class="view-section hidden">
-                <div class="max-w-4xl mx-auto glass-panel rounded-3xl overflow-hidden">
-                    <div class="h-64 relative bg-gradient-to-br from-indigo-900 to-purple-900">
-                        <img id="about-banner" src="https://placehold.co/1200x640/020205/white?text=Cosmic+Banner" class="w-full h-full object-cover opacity-50">
-                        <div class="absolute inset-0 bg-gradient-to-t from-[#020205] to-transparent"></div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12">
+                <div class="md:col-span-2 glass p-8 rounded-3xl space-y-6">
+                    <h3 class="orbitron text-xl text-white flex items-center gap-3">
+                        <i class="fas fa-book-open text-purple-500"></i> MISSION LOG
+                    </h3>
+                    <p class="text-gray-300 leading-relaxed" id="about-bio">
+                        Hi, My Name is Ayman and Let me Say… Well This is My Website! ive Poured Much Into It (Also With Help of Ai, and I Want To Achieve My Goal of Creating a High Quality Website and Tools For Purchase!
+                    </p>
+                    <div class="flex gap-4">
+                        <a href="#" class="w-10 h-10 rounded-lg glass border border-white/10 flex items-center justify-center hover:neon-border-blue transition-all"><i class="fab fa-github"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-lg glass border border-white/10 flex items-center justify-center hover:neon-border-blue transition-all"><i class="fab fa-discord"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-lg glass border border-white/10 flex items-center justify-center hover:neon-border-blue transition-all"><i class="fab fa-x-twitter"></i></a>
                     </div>
-                    <div class="px-8 pb-12 -mt-20 relative">
-                        <div class="flex flex-col md:flex-row items-end gap-6 mb-8">
-                            <img id="about-avatar" src="https://placehold.co/160x160/020205/white?text=User" class="w-40 h-40 rounded-3xl border-4 border-[#020205] shadow-2xl z-10">
-                            <div class="flex-1 pb-4">
-                                <h1 id="about-name" class="font-orbitron text-4xl font-bold text-white">Commander Ayman</h1>
-                                <p class="text-blue-400 font-semibold">Lead Architect of the Void</p>
+                </div>
+                <div class="glass p-8 rounded-3xl space-y-6">
+                    <h3 class="orbitron text-xl text-white flex items-center gap-3">
+                        <i class="fas fa-award text-yellow-500"></i> ACHIEVEMENTS
+                    </h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-center gap-3 text-sm text-gray-400">
+                            <div class="w-2 h-2 rounded-full bg-blue-500"></div> Created using Ai, But ive Modified It
+                        </li>
+                        <li class="flex items-center gap-3 text-sm text-gray-400">
+                            <div class="w-2 h-2 rounded-full bg-purple-500"></div> Credit Purchases
+                        </li>
+                        <li class="flex items-center gap-3 text-sm text-gray-400">
+                            <div class="w-2 h-2 rounded-full bg-pink-500"></div> Product Quality
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SETTINGS SECTION -->
+        <section id="section-settings" class="hidden-section max-w-3xl mx-auto space-y-8">
+            <h2 class="orbitron text-3xl font-bold text-white mb-8">COMMAND <span class="neon-text-purple">CENTER</span></h2>
+            
+            <div class="glass p-8 rounded-3xl space-y-10">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h4 class="text-white font-semibold">Visual Atmosphere</h4>
+                        <p class="text-gray-500 text-sm">Toggle between High-Intensity and Brighter modes.</p>
+                    </div>
+                    <button onclick="toggleTheme()" id="theme-btn" class="w-14 h-8 bg-gray-800 rounded-full relative p-1 transition-all">
+                        <div id="theme-toggle-dot" class="w-6 h-6 bg-blue-500 rounded-full shadow-lg transition-all translate-x-0"></div>
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <h4 class="text-white font-semibold">Identity Sync</h4>
+                    <div class="flex gap-4 items-center">
+                        <div class="w-20 h-20 rounded-2xl glass border border-white/20 overflow-hidden">
+                            <img id="settings-pfp-preview" src="https://placehold.co/100x100/111/fff?text=U" class="w-full h-full object-cover">
+                        </div>
+                        <div class="flex-1 space-y-3">
+                            <input type="text" id="settings-username" placeholder="Change Alias..." class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 focus:outline-none focus:border-purple-500 text-white">
+                            <input type="text" id="settings-pfp-url" placeholder="Profile Image URL..." class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 focus:outline-none focus:border-purple-500 text-white text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-6 border-t border-white/10 flex gap-4">
+                    <button onclick="saveSettings()" class="px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl font-bold hover:scale-105 transition-transform">SAVE CONFIG</button>
+                    <button onclick="handleLogout()" class="px-8 py-3 bg-red-900/30 text-red-400 border border-red-900/50 rounded-xl font-bold hover:bg-red-900/50 transition-all">TERMINATE SESSION</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CREDITS SECTION (FIFTH SECTION) -->
+        <section id="section-credits" class="hidden-section max-w-4xl mx-auto flex flex-col items-center justify-center text-center py-20 space-y-8">
+            <div class="w-24 h-24 rounded-full bg-blue-500/20 flex items-center justify-center border-2 border-blue-400 shadow-[0_0_30px_rgba(0,243,255,0.3)]">
+                <i class="fas fa-door-open text-4xl text-blue-400"></i>
+            </div>
+            <h2 class="orbitron text-4xl font-bold text-white">EXTERNAL <span class="neon-text-blue">INTEL</span></h2>
+            <p class="text-gray-400 max-w-lg">You are about to exit the dashboard and enter the credits Section. Its Made For Purchasing Credits (Our Currency)</p>
+            <a href="credits.html" class="px-10 py-4 bg-gradient-to-r from-blue-600 to-cyan-500 rounded-2xl font-bold orbitron tracking-widest hover:scale-105 transition-transform shadow-[0_0_20px_rgba(0,243,255,0.4)]">
+                INITIATE TRANSFER
+            </a>
+        </section>
+
+        <section id="section-admin" class="hidden-section max-w-6xl mx-auto space-y-8 pb-20">
+            <div class="flex justify-between items-center">
+                <h2 class="orbitron text-3xl font-bold text-white">OVERLORD <span class="neon-text-blue">DASHBOARD</span></h2>
+                <button onclick="openShutdownModal()" class="px-6 py-2 bg-red-600/20 border border-red-500 text-red-500 rounded-lg hover:bg-red-600 hover:text-white transition-all orbitron text-xs tracking-tighter">
+                    <i class="fas fa-power-off mr-2"></i> SHUTDOWN
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                <!-- Controls Sidebar -->
+                <div class="lg:col-span-1 space-y-4">
+                    <button onclick="showAdminPane('add-product')" class="w-full p-4 glass rounded-2xl flex items-center gap-4 hover:neon-border-blue transition-all group">
+                        <i class="fas fa-plus-circle text-blue-400 group-hover:scale-110"></i>
+                        <span class="text-sm font-semibold">Add Product</span>
+                    </button>
+                    <button onclick="showAdminPane('manage-products')" class="w-full p-4 glass rounded-2xl flex items-center gap-4 hover:neon-border-blue transition-all group">
+                        <i class="fas fa-boxes text-blue-400 group-hover:scale-110"></i>
+                        <span class="text-sm font-semibold">Manage Products</span>
+                    </button>
+                    <button onclick="showAdminPane('add-blog')" class="w-full p-4 glass rounded-2xl flex items-center gap-4 hover:neon-border-purple transition-all group">
+                        <i class="fas fa-pen-nib text-purple-400 group-hover:scale-110"></i>
+                        <span class="text-sm font-semibold">Add Blog</span>
+                    </button>
+                </div>
+
+                <!-- Main Admin Pane -->
+                <div class="lg:col-span-3 glass p-8 rounded-3xl min-h-[500px]">
+                    <div id="pane-add-product" class="admin-pane space-y-6">
+                        <h3 class="orbitron text-xl border-b border-white/10 pb-4">ADD NEW ARTIFACT</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <input type="text" id="admin-p-name" placeholder="Product Name" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white">
+                            <input type="number" id="admin-p-price" placeholder="Price (Credits)" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white">
+                        </div>
+                        <textarea id="admin-p-desc" placeholder="Product Description..." class="w-full h-32 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white"></textarea>
+                        
+                        <div class="space-y-2">
+                            <label class="text-xs text-gray-500 uppercase tracking-widest ml-2">Artifact Visual (URL or Gallery)</label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <input type="text" id="admin-p-image" placeholder="External Image URL" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm">
+                                <div class="relative">
+                                    <input type="file" id="admin-p-file" accept="image/*" class="hidden">
+                                    <button onclick="document.getElementById('admin-p-file').click()" class="w-full h-full bg-purple-900/20 border border-purple-500/30 rounded-xl py-3 text-sm text-purple-300 hover:bg-purple-900/40 transition-all flex items-center justify-center gap-2">
+                                        <i class="fas fa-images"></i> UPLOAD FROM GALLERY
+                                    </button>
+                                </div>
                             </div>
-                            <div class="flex gap-3 pb-4">
-                                <a href="#" class="p-2 glass-panel rounded-lg hover:bg-white/10 transition-colors"><i data-lucide="github"></i></a>
-                                <a href="#" class="p-2 glass-panel rounded-lg hover:bg-white/10 transition-colors"><i data-lucide="twitter"></i></a>
-                                <a href="#" class="p-2 glass-panel rounded-lg hover:bg-white/10 transition-colors"><i data-lucide="linkedin"></i></a>
-                            </div>
+                            <p id="file-status" class="text-[10px] text-blue-400 mt-1 ml-2 italic"></p>
                         </div>
                         
-                        <div class="grid md:grid-cols-3 gap-12">
-                            <div class="md:col-span-2 space-y-6">
-                                <h3 class="font-orbitron text-xl text-purple-400 border-b border-purple-900 pb-2">The Mission Log</h3>
-                                <p id="about-bio" class="text-gray-300 leading-relaxed">
-                                    Navigating the digital frontier for cycles beyond count. Our mission is to bridge the gap between human imagination and the infinite potential of the code-web. Every pixel is a star, every line of code a constellation.
-                                </p>
-                                <div class="grid grid-cols-2 gap-4">
-                                    <div class="glass-panel p-4 rounded-xl border-l-4 border-blue-500">
-                                        <div class="text-2xl font-bold">128+</div>
-                                        <div class="text-xs uppercase tracking-widest text-gray-500">Warp Jumps</div>
-                                    </div>
-                                    <div class="glass-panel p-4 rounded-xl border-l-4 border-purple-500">
-                                        <div class="text-2xl font-bold">12K</div>
-                                        <div class="text-xs uppercase tracking-widest text-gray-500">Stored Artifacts</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="space-y-6">
-                                <h3 class="font-orbitron text-xl text-pink-400 border-b border-pink-900 pb-2">Achievements</h3>
-                                <div id="achievements-list" class="space-y-4">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-10 h-10 rounded-full bg-yellow-500/20 flex items-center justify-center border border-yellow-500/50">
-                                            <i data-lucide="award" class="w-5 h-5 text-yellow-500"></i>
-                                        </div>
-                                        <div>
-                                            <div class="text-sm font-bold">Nebula Scout</div>
-                                            <div class="text-xs text-gray-500">First Sector Discovery</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                        <button onclick="saveProduct()" class="w-full py-4 bg-blue-600 rounded-xl font-bold hover:bg-blue-500 transition-all">DEEP-SPACE DEPLOY</button>
+                    </div>
+
+                    <div id="pane-manage-products" class="admin-pane hidden space-y-4">
+                        <h3 class="orbitron text-xl border-b border-white/10 pb-4">CURRENT ARTIFACTS</h3>
+                        <div id="admin-product-list" class="space-y-3">
+                            <!-- Injected list -->
                         </div>
+                    </div>
+
+                    <div id="pane-add-blog" class="admin-pane hidden space-y-6">
+                        <h3 class="orbitron text-xl border-b border-white/10 pb-4">LOG NEW BLOG</h3>
+                        <input type="text" id="admin-b-title" placeholder="Blog Title" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white">
+                        <div id="blog-editor" contenteditable="true" class="w-full min-h-[300px] bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none" placeholder="Write your story..."></div>
+                        <div class="flex gap-4">
+                            <button onclick="formatDoc('bold')" class="p-2 glass rounded"><i class="fas fa-bold"></i></button>
+                            <button onclick="formatDoc('italic')" class="p-2 glass rounded"><i class="fas fa-italic"></i></button>
+                            <button onclick="insertImage()" class="p-2 glass rounded"><i class="fas fa-image"></i></button>
+                        </div>
+                        <button onclick="saveBlog()" class="w-full py-4 bg-purple-600 rounded-xl font-bold hover:bg-purple-500 transition-all">PUBLISH LOG</button>
                     </div>
                 </div>
-            </section>
-
-            <!-- Section: Settings -->
-            <section id="view-settings" class="view-section hidden">
-                <div class="max-w-2xl mx-auto space-y-8">
-                    <h2 class="font-orbitron text-3xl font-bold text-white mb-8">Ship Configuration</h2>
-                    
-                    <div class="glass-panel p-8 rounded-3xl space-y-8">
-                        <!-- Mode Toggle -->
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h4 class="font-bold">Aesthetic Mode</h4>
-                                <p class="text-sm text-gray-500">Switch between Void Dark and Supernova Light.</p>
-                            </div>
-                            <button id="theme-toggle" class="relative w-16 h-8 rounded-full bg-gray-800 p-1 transition-colors">
-                                <div id="theme-slider" class="w-6 h-6 rounded-full bg-blue-500 transform transition-transform"></div>
-                            </button>
-                        </div>
-
-                        <!-- Username -->
-                        <div class="space-y-2">
-                            <label class="text-sm font-bold text-gray-400">Commander Callsign</label>
-                            <input type="text" id="settings-username" class="w-full glass-panel px-4 py-3 rounded-xl border-blue-900 focus:border-blue-500 focus:outline-none transition-all">
-                        </div>
-
-                        <!-- Profile Pic -->
-                        <div class="space-y-4">
-                            <label class="text-sm font-bold text-gray-400">Identity Visualizer</label>
-                            <div class="flex items-center gap-6">
-                                <img id="settings-preview-img" src="https://placehold.co/80x80/020205/white?text=U" class="w-20 h-20 rounded-2xl border-2 border-blue-500">
-                                <input type="file" id="settings-avatar-input" class="hidden">
-                                <button onclick="document.getElementById('settings-avatar-input').click()" class="px-6 py-2 glass-panel rounded-lg hover:bg-blue-500 hover:text-black transition-all">Upload New</button>
-                            </div>
-                        </div>
-
-                        <!-- Auth -->
-                        <div class="pt-8 border-t border-white/10">
-                            <button id="btn-logout" class="w-full py-3 rounded-xl bg-red-500/20 text-red-400 border border-red-500/50 hover:bg-red-500 hover:text-white transition-all">DEAUTHORIZE ACCESS</button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section: Admin (Login) -->
-            <section id="view-admin" class="view-section hidden">
-                <div id="admin-login-box" class="max-w-md mx-auto py-20 text-center">
-                    <div class="mb-8">
-                        <i data-lucide="lock" class="w-16 h-16 mx-auto text-yellow-500 mb-4 animate-bounce"></i>
-                        <h2 class="font-orbitron text-2xl font-bold">RESTRICTED TERMINAL</h2>
-                        <p class="text-gray-500">Provide clearance to proceed.</p>
-                    </div>
-                    <div class="space-y-4">
-                        <input type="password" id="admin-password" placeholder="Cipher Sequence..." class="w-full glass-panel px-6 py-4 rounded-xl border-yellow-900 text-center text-xl tracking-widest focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                        <button onclick="checkAdminAuth()" class="w-full py-4 rounded-xl bg-yellow-500 text-black font-bold hover:bg-yellow-400 transition-all active:scale-95 shadow-[0_0_20px_rgba(234,179,8,0.4)]">VALIDATE CREDENTIALS</button>
-                        <p id="auth-error" class="text-red-500 text-sm hidden">ACCESS DENIED: Sequence Incorrect.</p>
-                    </div>
-                </div>
-
-                <!-- Admin Dashboard (Hidden by default) -->
-                <div id="admin-dashboard" class="hidden max-w-6xl mx-auto">
-                    <div class="flex items-center justify-between mb-12">
-                        <h2 class="font-orbitron text-4xl font-bold text-yellow-400">ADMIN CONTROL CENTER</h2>
-                        <button onclick="logoutAdmin()" class="px-4 py-2 bg-gray-800 rounded-lg hover:bg-red-500/20">EXIT TERMINAL</button>
-                    </div>
-
-                    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
-                        <!-- Shutdown Controls -->
-                        <div class="lg:col-span-1 glass-panel p-6 rounded-3xl border-red-900">
-                            <h3 class="font-orbitron text-lg text-red-500 mb-6 flex items-center gap-2">
-                                <i data-lucide="power"></i> SYSTEM HALT
-                            </h3>
-                            <button onclick="openShutdownModal()" class="w-full py-4 bg-red-600 text-white rounded-xl font-bold hover:bg-red-500 transition-all shadow-lg shadow-red-900/50">
-                                CONFIGURE SHUTDOWN
-                            </button>
-                        </div>
-
-                        <!-- Main Admin Tabs -->
-                        <div class="lg:col-span-3 space-y-8">
-                            <div class="flex gap-4 mb-4">
-                                <button onclick="setAdminTab('products')" class="admin-tab active px-6 py-2 rounded-lg bg-yellow-500 text-black font-bold">Artifacts</button>
-                                <button onclick="setAdminTab('blogs')" class="admin-tab px-6 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 transition-all">Transmissions</button>
-                            </div>
-
-                            <div id="admin-products-panel" class="space-y-6">
-                                <div class="flex items-center justify-between">
-                                    <h4 class="font-bold text-xl">Artifact Inventory</h4>
-                                    <button onclick="openProductModal()" class="flex items-center gap-2 bg-blue-600 px-4 py-2 rounded-lg hover:bg-blue-500">
-                                        <i data-lucide="plus"></i> Add New
-                                    </button>
-                                </div>
-                                <div id="admin-products-list" class="space-y-4">
-                                    <!-- List injected by JS -->
-                                </div>
-                            </div>
-
-                            <div id="admin-blogs-panel" class="hidden space-y-6">
-                                <div class="flex items-center justify-between">
-                                    <h4 class="font-bold text-xl">Subspace Transmissions</h4>
-                                    <button onclick="openBlogModal()" class="flex items-center gap-2 bg-purple-600 px-4 py-2 rounded-lg hover:bg-purple-500">
-                                        <i data-lucide="edit"></i> New Entry
-                                    </button>
-                                </div>
-                                <div id="admin-blogs-list" class="space-y-4">
-                                    <!-- List injected by JS -->
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </main>
-    </div>
+            </div>
+        </section>
+    </main>
 
     
-    <!-- Shutdown Modal -->
-    <div id="modal-shutdown" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden">
-        <div class="glass-panel w-full max-w-xl p-8 rounded-3xl border-red-500 border-2">
-            <h2 class="font-orbitron text-2xl text-red-500 mb-6 text-center">INITIATE GLOBAL STASIS</h2>
-            <div class="grid grid-cols-4 md:grid-cols-7 gap-2 mb-8">
-                <div class="space-y-1">
-                    <label class="text-[10px] block text-center">YEAR</label>
-                    <input type="number" id="sd-year" value="0" class="w-full bg-black/50 p-2 rounded text-center border border-red-900">
-                </div>
-                <div class="space-y-1">
-                    <label class="text-[10px] block text-center">MON</label>
-                    <input type="number" id="sd-month" value="0" class="w-full bg-black/50 p-2 rounded text-center border border-red-900">
-                </div>
-                <div class="space-y-1">
-                    <label class="text-[10px] block text-center">WEEK</label>
-                    <input type="number" id="sd-week" value="0" class="w-full bg-black/50 p-2 rounded text-center border border-red-900">
-                </div>
-                <div class="space-y-1">
-                    <label class="text-[10px] block text-center">DAY</label>
-                    <input type="number" id="sd-day" value="0" class="w-full bg-black/50 p-2 rounded text-center border border-red-900">
-                </div>
-                <div class="space-y-1">
-                    <label class="text-[10px] block text-center">HOUR</label>
-                    <input type="number" id="sd-hour" value="0" class="w-full bg-black/50 p-2 rounded text-center border border-red-900">
-                </div>
-                <div class="space-y-1">
-                    <label class="text-[10px] block text-center">MIN</label>
-                    <input type="number" id="sd-min" value="0" class="w-full bg-black/50 p-2 rounded text-center border border-red-900">
-                </div>
-                <div class="space-y-1">
-                    <label class="text-[10px] block text-center">SEC</label>
-                    <input type="number" id="sd-sec" value="0" class="w-full bg-black/50 p-2 rounded text-center border border-red-900">
-                </div>
-            </div>
-            
-            <div class="flex items-center gap-4 mb-8">
-                <input type="checkbox" id="sd-infinite" class="w-6 h-6 accent-red-500">
-                <label for="sd-infinite" class="font-bold">ENABLE INFINITE DURATION</label>
-            </div>
-
-            <div class="space-y-4">
-                <div class="flex items-center gap-4">
-                    <input type="checkbox" id="confirm-1" class="hidden peer">
-                    <label for="confirm-1" class="flex-1 py-4 border border-white/20 rounded-xl text-center cursor-pointer hover:bg-white/5 transition-all peer-checked:border-red-500 peer-checked:bg-red-500/20">I CONFIRM THE SHUTDOWN</label>
-                </div>
-                <div class="flex items-center gap-4">
-                    <input type="checkbox" id="confirm-2" class="hidden peer">
-                    <label for="confirm-2" class="flex-1 py-4 border border-white/20 rounded-xl text-center cursor-pointer hover:bg-white/5 transition-all peer-checked:border-red-500 peer-checked:bg-red-500/20">TOGGLE SHUTDOWN</label>
-                </div>
-                <div class="flex gap-4 pt-4">
-                    <button onclick="closeShutdownModal()" class="flex-1 py-3 glass-panel rounded-xl">ABORT</button>
-                    <button onclick="executeShutdown()" class="flex-1 py-3 bg-red-600 rounded-xl font-bold">EXECUTE</button>
-                </div>
+    <!-- Admin Password Portal -->
+    <div id="admin-gate" class="fixed inset-0 z-[100] glass flex items-center justify-center hidden">
+        <div class="max-w-md w-full p-10 rounded-3xl border border-purple-500 shadow-[0_0_50px_rgba(188,19,254,0.3)] bg-black/90 text-center space-y-8">
+            <i class="fas fa-lock text-5xl text-purple-500 mb-2"></i>
+            <h2 class="orbitron text-2xl font-bold">RESTRICTED ZONE</h2>
+            <p class="text-gray-400 text-sm">Enter the decryption key to access the Overlord control systems.</p>
+            <input type="password" id="admin-pass" placeholder="Enter Key..." class="w-full bg-white/5 border border-purple-900 rounded-xl px-6 py-4 text-center text-xl tracking-[0.5em] focus:outline-none focus:border-purple-500">
+            <div class="flex gap-4">
+                <button onclick="closeAdminGate()" class="flex-1 py-4 text-gray-500 font-bold hover:text-white">ABORT</button>
+                <button onclick="verifyAdmin()" class="flex-1 py-4 bg-purple-600 rounded-xl font-bold shadow-[0_0_20px_rgba(188,19,254,0.5)]">ACCESS</button>
             </div>
         </div>
     </div>
 
-    <!-- Shutdown Active Overlay -->
-    <div id="shutdown-overlay">
-        <i data-lucide="alert-triangle" class="w-32 h-32 text-red-500 mb-8 animate-pulse"></i>
-        <h1 class="font-orbitron text-6xl text-white mb-4">CRITICAL SYSTEM HALT</h1>
-        <p class="text-2xl text-red-400 font-orbitron mb-12">Server will reboot in: <span id="countdown-timer" class="text-white">00:00:00</span></p>
-        <div class="w-full max-w-2xl px-4">
-            <div class="h-2 bg-gray-900 rounded-full overflow-hidden">
-                <div id="shutdown-progress" class="h-full bg-red-500 w-0"></div>
+    <!-- Shutdown Configuration Modal -->
+    <div id="shutdown-modal" class="fixed inset-0 z-[110] glass flex items-center justify-center hidden">
+        <div class="max-w-xl w-full p-8 rounded-3xl border border-red-500 bg-black/95 space-y-8">
+            <h2 class="orbitron text-2xl text-red-500 flex items-center gap-4">
+                <i class="fas fa-skull-crossbones"></i> SHUTDOWN SEQUENCE
+            </h2>
+            <div class="grid grid-cols-4 gap-4 text-center">
+                <div class="space-y-2">
+                    <label class="text-[10px] text-gray-500">YEARS</label>
+                    <input type="number" id="sd-year" value="0" class="w-full bg-red-900/10 border border-red-900/50 rounded-lg p-3 text-white text-center">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] text-gray-500">MONTHS</label>
+                    <input type="number" id="sd-month" value="0" class="w-full bg-red-900/10 border border-red-900/50 rounded-lg p-3 text-white text-center">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] text-gray-500">WEEKS</label>
+                    <input type="number" id="sd-week" value="0" class="w-full bg-red-900/10 border border-red-900/50 rounded-lg p-3 text-white text-center">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] text-gray-500">DAYS</label>
+                    <input type="number" id="sd-day" value="0" class="w-full bg-red-900/10 border border-red-900/50 rounded-lg p-3 text-white text-center">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] text-gray-500">HOURS</label>
+                    <input type="number" id="sd-hour" value="0" class="w-full bg-red-900/10 border border-red-900/50 rounded-lg p-3 text-white text-center">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] text-gray-500">MINS</label>
+                    <input type="number" id="sd-min" value="0" class="w-full bg-red-900/10 border border-red-900/50 rounded-lg p-3 text-white text-center">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] text-gray-500">SECS</label>
+                    <input type="number" id="sd-sec" value="30" class="w-full bg-red-900/10 border border-red-900/50 rounded-lg p-3 text-white text-center">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] text-gray-500">INF</label>
+                    <button onclick="toggleInf()" id="inf-btn" class="w-full bg-gray-800 border border-white/10 rounded-lg p-3 text-white"><i class="fas fa-infinity"></i></button>
+                </div>
+            </div>
+
+            <div class="p-4 bg-red-900/20 border border-red-900/50 rounded-2xl text-center space-y-4">
+                <p class="text-xs text-red-400 font-bold uppercase tracking-widest">Two-Step Confirmation Required</p>
+                <div class="flex flex-col gap-2">
+                    <label class="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-red-900/20 transition-all">
+                        <input type="checkbox" id="confirm-1" class="accent-red-500">
+                        <span class="text-sm">I Confirm The Shutdown</span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-red-900/20 transition-all">
+                        <input type="checkbox" id="confirm-2" class="accent-red-500">
+                        <span class="text-sm">Toggle Shutdown Sequence</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex gap-4">
+                <button onclick="closeShutdownModal()" class="flex-1 py-4 text-gray-500 font-bold">CANCEL</button>
+                <button onclick="initiateSystemShutdown()" class="flex-1 py-4 bg-red-700 rounded-xl font-bold text-white shadow-lg shadow-red-900/50">EXECUTE</button>
             </div>
         </div>
     </div>
 
-    <!-- Product/Blog Edit Modal -->
-    <div id="modal-editor" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden">
-        <div class="glass-panel w-full max-w-4xl max-h-[90vh] overflow-y-auto p-8 rounded-3xl border-blue-500">
-            <h2 id="modal-title" class="font-orbitron text-2xl mb-8">Artifact Configuration</h2>
-            <form id="editor-form" class="space-y-6">
-                <div class="grid md:grid-cols-2 gap-6">
-                    <div class="space-y-4">
-                        <div>
-                            <label class="text-xs uppercase text-gray-500">Designation</label>
-                            <input type="text" id="edit-name" class="w-full glass-panel p-3 rounded-xl">
-                        </div>
-                        <div>
-                            <label class="text-xs uppercase text-gray-500">Resource Value</label>
-                            <input type="text" id="edit-price" class="w-full glass-panel p-3 rounded-xl">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="text-xs uppercase text-gray-500">Primary Visualizer</label>
-                        <div class="flex gap-4 items-center">
-                            <img id="edit-preview" src="https://placehold.co/100x100/020205/white?text=Main" class="w-24 h-24 rounded-xl border border-white/20">
-                            <input type="file" id="edit-image-input" class="hidden">
-                            <button type="button" onclick="document.getElementById('edit-image-input').click()" class="px-4 py-2 glass-panel rounded-lg text-sm">Upload Image</button>
-                        </div>
-                    </div>
-                </div>
-                
-                <div id="blog-editor-area" class="hidden space-y-4">
-                    <label class="text-xs uppercase text-gray-500">Transmission Content (Rich Text)</label>
-                    <div class="flex gap-2 bg-gray-800 p-2 rounded-t-xl border border-white/10">
-                        <button type="button" onclick="formatDoc('bold')" class="p-2 hover:bg-white/10 rounded"><i data-lucide="bold" class="w-4 h-4"></i></button>
-                        <button type="button" onclick="formatDoc('italic')" class="p-2 hover:bg-white/10 rounded"><i data-lucide="italic" class="w-4 h-4"></i></button>
-                        <button type="button" onclick="formatDoc('foreColor', '#3b82f6')" class="p-2 hover:bg-white/10 rounded"><i data-lucide="palette" class="w-4 h-4 text-blue-500"></i></button>
-                        <button type="button" onclick="formatDoc('foreColor', '#a855f7')" class="p-2 hover:bg-white/10 rounded"><i data-lucide="palette" class="w-4 h-4 text-purple-500"></i></button>
-                    </div>
-                    <div id="rich-text-editor" contenteditable="true" class="w-full min-h-[300px] glass-panel p-4 rounded-b-xl border-t-0 focus:outline-none"></div>
-                </div>
-
-                <div id="product-desc-area" class="space-y-4">
-                    <label class="text-xs uppercase text-gray-500">Data Description</label>
-                    <textarea id="edit-desc" rows="4" class="w-full glass-panel p-3 rounded-xl"></textarea>
-                </div>
-
-                <div class="flex gap-4 pt-8">
-                    <button type="button" onclick="closeEditorModal()" class="flex-1 py-3 glass-panel rounded-xl">CANCEL</button>
-                    <button type="submit" class="flex-1 py-3 bg-blue-600 rounded-xl font-bold">SAVE ARTIFACT</button>
-                </div>
-            </form>
+    <!-- Shutdown Message Screen -->
+    <div id="shutdown-overlay" class="fixed inset-0 z-[10000] hidden bg-black flex flex-col items-center justify-center">
+        <div class="w-32 h-32 mb-8 border-4 border-red-600 rounded-full animate-pulse flex items-center justify-center">
+            <i class="fas fa-exclamation-triangle text-5xl text-red-600"></i>
         </div>
+        <h1 class="orbitron text-4xl text-white mb-2">SYSTEM OFFLINE</h1>
+        <p class="orbitron text-xl neon-text-blue mb-8">Server will reboot in:</p>
+        <div id="countdown-timer" class="text-6xl orbitron font-bold text-red-500 tracking-[0.2em]">00:00:00:00</div>
     </div>
 
-    <!-- Firebase Scripts -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Environment Variables
+        // Firebase Setup
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'galactic-neon-app';
-        const firebaseConfig = JSON.parse(__firebase_config);
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { apiKey: "fake-key", authDomain: "fake.firebaseapp.com", projectId: "fake-project", storageBucket: "fake.appspot.com", messagingSenderId: "123", appId: "123" };
         
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
         const auth = getAuth(app);
 
-        // Core App Logic
-        window.appData = {
-            products: [],
-            blogs: [],
-            settings: { theme: 'dark', username: 'Commander Ayman', avatar: '' },
-            isShutdown: false,
-            shutdownUntil: 0
-        };
-
-        const canvas = document.getElementById('galaxy-canvas');
-        const ctx = canvas.getContext('2d');
-        let stars = [];
-        let asteroids = [];
-        let fragments = [];
-
-        function initCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            stars = Array.from({ length: 400 }, () => ({
-                x: Math.random() * canvas.width,
-                y: Math.random() * canvas.height,
-                size: Math.random() * 2,
-                speed: Math.random() * 0.5,
-                color: ['#fff', '#00d4ff', '#9d00ff', '#ff00bd'][Math.floor(Math.random() * 4)]
-            }));
-        }
-
-        function drawGalaxy() {
-            ctx.fillStyle = '#020205';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // Draw Stars
-            stars.forEach(star => {
-                ctx.beginPath();
-                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
-                ctx.fillStyle = star.color;
-                ctx.globalAlpha = 0.4 + Math.random() * 0.6;
-                ctx.fill();
-                star.y += star.speed;
-                if (star.y > canvas.height) star.y = 0;
-            });
-
-            // Random Meteors
-            if (Math.random() < 0.005) {
-                asteroids.push({
-                    x: Math.random() * canvas.width,
-                    y: -50,
-                    dx: (Math.random() - 0.5) * 5,
-                    dy: 4 + Math.random() * 5,
-                    size: 15 + Math.random() * 10,
-                    angle: Math.random() * Math.PI * 2
-                });
-            }
-
-            asteroids = asteroids.filter(ast => {
-                ctx.save();
-                ctx.translate(ast.x, ast.y);
-                ctx.rotate(ast.angle);
-                // Draw Rock
-                ctx.fillStyle = '#5d4037';
-                ctx.beginPath();
-                ctx.moveTo(0, -ast.size);
-                for(let i=0; i<6; i++) {
-                    let r = ast.size * (0.8 + Math.random() * 0.4);
-                    let a = (i/6) * Math.PI * 2;
-                    ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r);
-                }
-                ctx.closePath();
-                ctx.fill();
-                // Trail
-                const gradient = ctx.createLinearGradient(0, 0, -ast.dx * 10, -ast.dy * 10);
-                gradient.addColorStop(0, 'rgba(255, 100, 0, 0.8)');
-                gradient.addColorStop(1, 'rgba(255, 0, 0, 0)');
-                ctx.strokeStyle = gradient;
-                ctx.lineWidth = 4;
-                ctx.stroke();
-                ctx.restore();
-
-                ast.x += ast.dx;
-                ast.y += ast.dy;
-                ast.angle += 0.02;
-                return ast.y < canvas.height + 50;
-            });
-
-            requestAnimationFrame(drawGalaxy);
-        }
+        let user = null;
+        let products = [];
+        let blogs = [];
+        let systemConfig = { shutdownTime: null, isInf: false };
 
         async function authenticate() {
-            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                await signInWithCustomToken(auth, __initial_auth_token);
-            } else {
-                await signInAnonymously(auth);
+            try {
+                const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+                if (token) {
+                    await signInWithCustomToken(auth, token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Auth failed:", err);
             }
         }
 
-        async function syncData() {
-            const userId = auth.currentUser.uid;
-            
-            // Listen to Products (Public)
-            const prodRef = collection(db, 'artifacts', appId, 'public', 'data', 'products');
-            onSnapshot(prodRef, (snapshot) => {
-                window.appData.products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        onAuthStateChanged(auth, (u) => {
+            user = u;
+            if (user) {
+                loadAppData();
+                loadUserSettings();
+            }
+        });
+
+        function loadAppData() {
+            // Load Products
+            const qProducts = collection(db, 'artifacts', appId, 'public', 'data', 'products');
+            onSnapshot(qProducts, (snapshot) => {
+                products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                 renderProducts();
                 renderAdminProducts();
-            });
+            }, (err) => console.error(err));
 
-            // Listen to Blogs (Public)
-            const blogRef = collection(db, 'artifacts', appId, 'public', 'data', 'blogs');
-            onSnapshot(blogRef, (snapshot) => {
-                window.appData.blogs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                renderAdminBlogs();
-            });
-
-            // System State (Public)
-            const sysRef = doc(db, 'artifacts', appId, 'public', 'data', 'system', 'state');
-            onSnapshot(sysRef, (snapshot) => {
+            // Load System Status
+            const sysDoc = doc(db, 'artifacts', appId, 'public', 'data', 'system', 'config');
+            onSnapshot(sysDoc, (snapshot) => {
                 if (snapshot.exists()) {
-                    const data = snapshot.data();
-                    window.appData.isShutdown = data.active;
-                    window.appData.shutdownUntil = data.until;
-                    handleShutdownUI();
+                    systemConfig = snapshot.data();
+                    checkShutdownStatus();
                 }
-            });
+            }, (err) => console.error(err));
         }
 
-        // UI Handlers
-        window.switchView = (viewId) => {
-            document.querySelectorAll('.view-section').forEach(v => v.classList.add('hidden'));
-            document.getElementById(`view-${viewId}`).classList.remove('hidden');
-            lucide.createIcons();
+        async function loadUserSettings() {
+            if (!user) return;
+            const userDoc = doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'data');
+            const snap = await getDoc(userDoc);
+            if (snap.exists()) {
+                const data = snap.data();
+                document.getElementById('settings-username').value = data.username || "";
+                document.getElementById('settings-pfp-url').value = data.avatar || "";
+                updateProfileUI(data);
+            }
+        }
+
+        window.saveSettings = async () => {
+            if (!user) return;
+            const data = {
+                username: document.getElementById('settings-username').value,
+                avatar: document.getElementById('settings-pfp-url').value,
+                updatedAt: Date.now()
+            };
+            await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'data'), data);
+            updateProfileUI(data);
+            showToast("Configuration Saved", "Identity updated across all systems.");
         };
 
-        function renderProducts() {
-            const grid = document.getElementById('products-grid');
-            const search = document.getElementById('product-search').value.toLowerCase();
-            const filtered = window.appData.products.filter(p => 
-                p.name.toLowerCase().includes(search) || p.desc.toLowerCase().includes(search)
-            );
-
-            document.getElementById('not-found').classList.toggle('hidden', filtered.length > 0);
-            
-            grid.innerHTML = filtered.map(p => `
-                <div class="glass-panel rounded-2xl overflow-hidden group hover:scale-[1.02] transition-all border border-white/5 hover:border-blue-500/50">
-                    <div class="h-48 bg-gray-900 relative">
-                        <img src="${p.image || 'https://placehold.co/400x200/020205/white?text=Artifact'}" class="w-full h-full object-cover">
-                        <div class="absolute top-4 right-4 bg-black/80 px-3 py-1 rounded-full text-blue-400 font-bold border border-blue-500/30">
-                            ${p.price} CR
-                        </div>
-                    </div>
-                    <div class="p-6">
-                        <h4 class="font-orbitron text-xl font-bold mb-2">${p.name}</h4>
-                        <p class="text-sm text-gray-400 line-clamp-2 mb-4">${p.desc}</p>
-                        <button class="w-full py-3 rounded-xl bg-blue-500/10 text-blue-400 font-bold hover:bg-blue-500 hover:text-black transition-all">ACQUIRE ARTIFACT</button>
-                    </div>
-                </div>
-            `).join('');
+        function updateProfileUI(data) {
+            const pfp = data.avatar || "https://placehold.co/100x100/111/fff?text=" + (data.username ? data.username[0] : 'U');
+            document.getElementById('user-avatar-nav').innerHTML = `<img src="${pfp}" class="w-full h-full object-cover rounded-full">`;
+            document.getElementById('settings-pfp-preview').src = pfp;
+            if (document.getElementById('about-pfp')) document.getElementById('about-pfp').src = pfp;
         }
 
-        // Admin Logic
-        window.checkAdminAuth = () => {
-            const pass = document.getElementById('admin-password').value;
-            if (pass === "Legend.AymanPlaying2024.Exe") {
-                document.getElementById('admin-login-box').classList.add('hidden');
-                document.getElementById('admin-dashboard').classList.remove('hidden');
-                renderAdminProducts();
-                renderAdminBlogs();
-                lucide.createIcons();
-            } else {
-                const err = document.getElementById('auth-error');
-                err.classList.remove('hidden');
-                setTimeout(() => err.classList.add('hidden'), 3000);
+        // Product Management
+        let selectedFileBase64 = null;
+
+        document.getElementById('admin-p-file').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    selectedFileBase64 = event.target.result;
+                    document.getElementById('file-status').innerText = `File Selected: ${file.name} (Ready for deployment)`;
+                    document.getElementById('admin-p-image').value = ""; // Clear URL if file is used
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        window.saveProduct = async () => {
+            const name = document.getElementById('admin-p-name').value;
+            const price = document.getElementById('admin-p-price').value;
+            const desc = document.getElementById('admin-p-desc').value;
+            const urlImg = document.getElementById('admin-p-image').value;
+            
+            const p = {
+                name: name,
+                price: price,
+                desc: desc,
+                // Use uploaded file if exists, otherwise fallback to URL or placeholder
+                image: selectedFileBase64 || urlImg || "https://placehold.co/400x300/111/fff?text=Cosmic+Product",
+                createdAt: Date.now()
+            };
+
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'products'), p);
+                showToast("Deployment Success", "Artifact added to catalog.");
+                resetAdminFields();
+                selectedFileBase64 = null;
+                document.getElementById('file-status').innerText = "";
+                document.getElementById('admin-p-file').value = "";
+            } catch (err) {
+                console.error(err);
+                showToast("Upload Error", "Could not synchronize with Deep Space DB.", "red");
             }
         };
 
-        window.openShutdownModal = () => document.getElementById('modal-shutdown').classList.remove('hidden');
-        window.closeShutdownModal = () => document.getElementById('modal-shutdown').classList.add('hidden');
+        function resetAdminFields() {
+            document.getElementById('admin-p-name').value = "";
+            document.getElementById('admin-p-price').value = "";
+            document.getElementById('admin-p-desc').value = "";
+            document.getElementById('admin-p-image').value = "";
+        }
+        };
 
-        window.executeShutdown = async () => {
+        // Shutdown Logic
+        window.initiateSystemShutdown = async () => {
             const c1 = document.getElementById('confirm-1').checked;
             const c2 = document.getElementById('confirm-2').checked;
-            if (!c1 || !c2) return;
+            if (!c1 || !c2) return showToast("Permission Denied", "Dual confirmation required for shutdown.", "red");
 
-            let totalMs = 0;
-            if (!document.getElementById('sd-infinite').checked) {
-                totalMs += parseInt(document.getElementById('sd-sec').value) * 1000;
-                totalMs += parseInt(document.getElementById('sd-min').value) * 60000;
-                totalMs += parseInt(document.getElementById('sd-hour').value) * 3600000;
-                totalMs += parseInt(document.getElementById('sd-day').value) * 86400000;
+            let targetTime = Date.now();
+            const inf = document.getElementById('inf-btn').classList.contains('bg-red-600');
+            
+            if (inf) {
+                targetTime = "INFINITY";
             } else {
-                totalMs = 9999999999999;
+                targetTime += parseInt(document.getElementById('sd-sec').value) * 1000;
+                targetTime += parseInt(document.getElementById('sd-min').value) * 60 * 1000;
+                targetTime += parseInt(document.getElementById('sd-hour').value) * 60 * 60 * 1000;
+                targetTime += parseInt(document.getElementById('sd-day').value) * 24 * 60 * 60 * 1000;
+                targetTime += parseInt(document.getElementById('sd-week').value) * 7 * 24 * 60 * 60 * 1000;
+                targetTime += parseInt(document.getElementById('sd-month').value) * 30 * 24 * 60 * 60 * 1000;
+                targetTime += parseInt(document.getElementById('sd-year').value) * 365 * 24 * 60 * 60 * 1000;
             }
 
-            const until = Date.now() + totalMs;
-            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'system', 'state'), {
-                active: true,
-                until: until
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'system', 'config'), { 
+                shutdownTime: targetTime,
+                isInf: inf
             });
             closeShutdownModal();
         };
 
-        function handleShutdownUI() {
+        // UI Interactions
+        function renderProducts(filter = "") {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = "";
+            const filtered = products.filter(p => p.name.toLowerCase().includes(filter.toLowerCase()));
+            
+            if (filtered.length === 0) {
+                document.getElementById('no-products').classList.remove('hidden');
+            } else {
+                document.getElementById('no-products').classList.add('hidden');
+                filtered.forEach(p => {
+                    grid.innerHTML += `
+                        <div class="product-card glass p-4 rounded-3xl group cursor-pointer transition-all border border-white/5">
+                            <div class="relative h-48 rounded-2xl overflow-hidden mb-4">
+                                <img src="${p.image}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                                <div class="absolute top-2 right-2 px-3 py-1 glass rounded-full text-xs orbitron font-bold text-blue-400">
+                                    ${p.price} CR
+                                </div>
+                            </div>
+                            <h3 class="orbitron text-lg text-white mb-2 group-hover:neon-text-blue transition-all">${p.name}</h3>
+                            <p class="text-gray-400 text-sm line-clamp-2">${p.desc}</p>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        function renderAdminProducts() {
+            const list = document.getElementById('admin-product-list');
+            list.innerHTML = "";
+            products.forEach(p => {
+                list.innerHTML += `
+                    <div class="flex items-center justify-between glass p-4 rounded-xl border border-white/5">
+                        <div class="flex items-center gap-4">
+                            <img src="${p.image}" class="w-10 h-10 rounded-lg object-cover">
+                            <div>
+                                <h4 class="text-sm font-bold">${p.name}</h4>
+                                <p class="text-xs text-gray-500">${p.price} Credits</p>
+                            </div>
+                        </div>
+                        <button onclick="deleteProduct('${p.id}')" class="text-red-500 hover:text-red-300 px-3"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+            });
+        }
+
+        let countdownInterval;
+        function checkShutdownStatus() {
             const overlay = document.getElementById('shutdown-overlay');
-            if (window.appData.isShutdown && Date.now() < window.appData.shutdownUntil) {
+            if (systemConfig.shutdownTime === "INFINITY") {
                 overlay.style.display = 'flex';
-                updateShutdownTimer();
+                document.getElementById('countdown-timer').innerText = "∞∞:∞∞:∞∞:∞∞";
+                return;
+            }
+
+            if (systemConfig.shutdownTime && systemConfig.shutdownTime > Date.now()) {
+                overlay.style.display = 'flex';
+                clearInterval(countdownInterval);
+                countdownInterval = setInterval(() => {
+                    const diff = systemConfig.shutdownTime - Date.now();
+                    if (diff <= 0) {
+                        clearInterval(countdownInterval);
+                        overlay.style.display = 'none';
+                        return;
+                    }
+                    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+                    const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                    const s = Math.floor((diff % (1000 * 60)) / 1000);
+                    document.getElementById('countdown-timer').innerText = 
+                        `${d.toString().padStart(2, '0')}:${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                }, 1000);
             } else {
                 overlay.style.display = 'none';
             }
         }
 
-        function updateShutdownTimer() {
-            if (!window.appData.isShutdown) return;
-            const remaining = window.appData.shutdownUntil - Date.now();
-            if (remaining <= 0) {
-                window.appData.isShutdown = false;
-                handleShutdownUI();
-                return;
-            }
-            const h = Math.floor(remaining / 3600000).toString().padStart(2, '0');
-            const m = Math.floor((remaining % 3600000) / 60000).toString().padStart(2, '0');
-            const s = Math.floor((remaining % 60000) / 1000).toString().padStart(2, '0');
-            document.getElementById('countdown-timer').innerText = `${h}:${m}:${s}`;
-            setTimeout(updateShutdownTimer, 1000);
+        // Initialize Background & Auth
+        authenticate();
+    </script>
+
+    <script>
+        const ADMIN_PASS = "Legend.AymanPlaying2024.Exe";
+        let isAdmin = false;
+
+        // Navigation
+        function switchTab(tab) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden-section'));
+            document.getElementById(`section-${tab}`).classList.remove('hidden-section');
+            gsap.from(`#section-${tab}`, { opacity: 0, y: 20, duration: 0.5 });
         }
 
-        // Initialization
-        window.onload = async () => {
-            initCanvas();
-            drawGalaxy();
-            lucide.createIcons();
-            
-            // Progress Bar simulation
+        function openAdminGate() {
+            if (isAdmin) switchTab('admin');
+            else document.getElementById('admin-gate').classList.remove('hidden');
+        }
+
+        function closeAdminGate() {
+            document.getElementById('admin-gate').classList.add('hidden');
+        }
+
+        function verifyAdmin() {
+            const pass = document.getElementById('admin-pass').value;
+            if (pass === ADMIN_PASS) {
+                isAdmin = true;
+                closeAdminGate();
+                switchTab('admin');
+                showToast("Access Granted", "Overlord clearance level achieved.", "purple");
+            } else {
+                showToast("Access Denied", "Invalid decryption key.", "red");
+            }
+        }
+
+        function showAdminPane(paneId) {
+            document.querySelectorAll('.admin-pane').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`pane-${paneId}`).classList.remove('hidden');
+        }
+
+        // Shutdown Timer Utilities
+        function openShutdownModal() { document.getElementById('shutdown-modal').classList.remove('hidden'); }
+        function closeShutdownModal() { document.getElementById('shutdown-modal').classList.add('hidden'); }
+        function toggleInf() {
+            const btn = document.getElementById('inf-btn');
+            btn.classList.toggle('bg-red-600');
+            btn.classList.toggle('text-white');
+            document.querySelectorAll('#shutdown-modal input[type="number"]').forEach(i => i.disabled = btn.classList.contains('bg-red-600'));
+        }
+
+        // Toast Notification System
+        function showToast(title, msg, color = "blue") {
+            const toast = document.createElement('div');
+            toast.className = `fixed bottom-8 right-8 p-6 rounded-2xl glass border-l-4 border-${color}-500 shadow-2xl z-[200] transform transition-all duration-500 translate-y-20 opacity-0`;
+            toast.innerHTML = `
+                <div class="flex items-center gap-4">
+                    <i class="fas fa-info-circle text-${color}-400 text-xl"></i>
+                    <div>
+                        <h4 class="orbitron text-sm font-bold text-white uppercase">${title}</h4>
+                        <p class="text-xs text-gray-400">${msg}</p>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.remove('translate-y-20', 'opacity-0');
+            }, 100);
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                setTimeout(() => toast.remove(), 500);
+            }, 4000);
+        }
+
+        // Loading Progress Sim
+        window.onload = () => {
             const bar = document.getElementById('loading-bar');
             const status = document.getElementById('loading-status');
-            const steps = ["Calibrating Sensors...", "Priming Plasma Cores...", "Engaging Warp Drive...", "Manifesting Reality..."];
-            
-            for (let i = 0; i <= 100; i += 2) {
-                bar.style.width = i + '%';
-                if (i % 25 === 0) status.innerText = steps[i/25];
-                await new Promise(r => setTimeout(r, 30));
-            }
-
-            await authenticate();
-            await syncData();
-
-            gsap.to("#loading-screen", { 
-                opacity: 0, 
-                duration: 1, 
-                onComplete: () => {
-                    document.getElementById('loading-screen').classList.add('hidden');
-                    document.getElementById('app-container').classList.remove('hidden');
-                    gsap.from("#sidebar", { x: -100, duration: 1, ease: "power4.out" });
-                } 
-            });
+            const stages = ["Syncing Quasars...", "Warming Warp Drives...", "Mapping Sector 2024...", "Calibrating Neon Flux...", "Stable!"];
+            let i = 0;
+            const int = setInterval(() => {
+                const prog = (i / stages.length) * 100;
+                bar.style.width = prog + "%";
+                status.innerText = stages[i];
+                i++;
+                if (i >= stages.length) {
+                    clearInterval(int);
+                    setTimeout(() => {
+                        gsap.to("#loading-screen", { opacity: 0, duration: 1, onComplete: () => {
+                            document.getElementById('loading-screen').remove();
+                        }});
+                    }, 500);
+                }
+            }, 400);
+            initSpace();
         };
 
-        window.onresize = initCanvas;
+        function initSpace() {
+            const canvas = document.getElementById('bg-canvas');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
 
-        let resizeTimer;
-        const recalibrateOverlay = document.getElementById('recalibrate-overlay');
+            // Stars
+            const starGeometry = new THREE.BufferGeometry();
+            const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, transparent: true });
+            const starCoords = [];
+            for(let i=0; i<15000; i++) {
+                starCoords.push(THREE.MathUtils.randFloatSpread(2000), THREE.MathUtils.randFloatSpread(2000), THREE.MathUtils.randFloatSpread(2000));
+            }
+            starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starCoords, 3));
+            const stars = new THREE.Points(starGeometry, starMaterial);
+            scene.add(stars);
 
-        /**
-         * Enhanced Resize Handler
-         * Prevents visual glitches and maintains immersion during layout shifts.
-         */
-        window.addEventListener('resize', () => {
-            // Show cinematic recalibration UI
-            recalibrateOverlay.style.display = 'flex';
-            recalibrateOverlay.style.opacity = '1';
+            // Meteors
+            const meteors = [];
+            function createMeteor() {
+                const geo = new THREE.SphereGeometry(THREE.MathUtils.randFloat(0.5, 2), 8, 8);
+                const mat = new THREE.MeshBasicMaterial({ color: 0x4a2c00 }); // Brown
+                const m = new THREE.Mesh(geo, mat);
+                m.position.set(THREE.MathUtils.randFloatSpread(1000), 500, THREE.MathUtils.randFloatSpread(1000));
+                m.userData = { speed: THREE.MathUtils.randFloat(2, 5), xSpeed: THREE.MathUtils.randFloat(-1, 1) };
+                scene.add(m);
+                meteors.push(m);
+            }
 
-            // Clear previous timer to debounce execution
-            clearTimeout(resizeTimer);
+            // Simple Nebula Cloud (using Points with larger size and color)
+            const nebulaGeo = new THREE.BufferGeometry();
+            const nebulaCoords = [];
+            const nebulaColors = [];
+            const color1 = new THREE.Color(0xbc13fe); // Purple
+            const color2 = new THREE.Color(0x00f3ff); // Cyan
+            for(let i=0; i<500; i++) {
+                nebulaCoords.push(THREE.MathUtils.randFloatSpread(800), THREE.MathUtils.randFloatSpread(800), -500);
+                const col = Math.random() > 0.5 ? color1 : color2;
+                nebulaColors.push(col.r, col.g, col.b);
+            }
+            nebulaGeo.setAttribute('position', new THREE.Float32BufferAttribute(nebulaCoords, 3));
+            nebulaGeo.setAttribute('color', new THREE.Float32BufferAttribute(nebulaColors, 3));
+            const nebulaMat = new THREE.PointsMaterial({ size: 40, vertexColors: true, transparent: true, opacity: 0.1 });
+            const nebula = new THREE.Points(nebulaGeo, nebulaMat);
+            scene.add(nebula);
 
-            resizeTimer = setTimeout(() => {
-                // Re-initialize canvas with new dimensions
-                initCanvas();
-                
-                // Repopulate starfield to fit new screen bounds
-                stars = stars.map(star => ({
-                    ...star,
-                    x: Math.random() * canvas.width,
-                    y: Math.random() * canvas.height
-                }));
+            camera.position.z = 5;
 
-                // Refresh Lucide icons for any dynamic layout changes
-                lucide.createIcons();
+            // Handle Resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
 
-                // Hide recalibration UI with a smooth fade
-                gsap.to(recalibrateOverlay, {
-                    opacity: 0,
-                    duration: 0.5,
-                    onComplete: () => {
-                        recalibrateOverlay.style.display = 'none';
+            // Animation Loop
+            function animate() {
+                requestAnimationFrame(animate);
+                stars.rotation.y += 0.0002;
+                stars.rotation.x += 0.0001;
+                nebula.rotation.z += 0.0001;
+
+                if (Math.random() < 0.01) createMeteor();
+                meteors.forEach((m, idx) => {
+                    m.position.y -= m.userData.speed;
+                    m.position.x += m.userData.xSpeed;
+                    if(m.position.y < -500) {
+                        scene.remove(m);
+                        meteors.splice(idx, 1);
                     }
                 });
-                
-                console.log(`[System] Optics Recalibrated: ${window.innerWidth}x${window.innerHeight}`);
-            }, 400); // 400ms debounce feels responsive but stable
+
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        // Search Trigger
+        document.getElementById('product-search').addEventListener('input', (e) => {
+            if (typeof window.renderProducts === 'function') {
+                window.renderProducts(e.target.value);
+            }
         });
-
-        // Admin Functionality (Exposed to Global)
-        let editingId = null;
-        let editType = 'product';
-
-        window.openProductModal = (id = null) => {
-            editingId = id;
-            editType = 'product';
-            document.getElementById('modal-title').innerText = id ? 'Edit Artifact' : 'Add New Artifact';
-            document.getElementById('blog-editor-area').classList.add('hidden');
-            document.getElementById('product-desc-area').classList.remove('hidden');
-            
-            if (id) {
-                const p = window.appData.products.find(x => x.id === id);
-                document.getElementById('edit-name').value = p.name;
-                document.getElementById('edit-price').value = p.price;
-                document.getElementById('edit-desc').value = p.desc;
-                document.getElementById('edit-preview').src = p.image;
-            } else {
-                document.getElementById('editor-form').reset();
-            }
-            document.getElementById('modal-editor').classList.remove('hidden');
-        };
-
-        window.openBlogModal = (id = null) => {
-            editingId = id;
-            editType = 'blog';
-            document.getElementById('modal-title').innerText = id ? 'Edit Transmission' : 'New Transmission Entry';
-            document.getElementById('blog-editor-area').classList.remove('hidden');
-            document.getElementById('product-desc-area').classList.add('hidden');
-            
-            if (id) {
-                const b = window.appData.blogs.find(x => x.id === id);
-                document.getElementById('edit-name').value = b.title;
-                document.getElementById('rich-text-editor').innerHTML = b.content;
-            } else {
-                document.getElementById('editor-form').reset();
-                document.getElementById('rich-text-editor').innerHTML = '';
-            }
-            document.getElementById('modal-editor').classList.remove('hidden');
-        };
-
-        window.closeEditorModal = () => document.getElementById('modal-editor').classList.add('hidden');
-
-        document.getElementById('editor-form').onsubmit = async (e) => {
-            e.preventDefault();
-            const name = document.getElementById('edit-name').value;
-            const price = document.getElementById('edit-price').value;
-            const desc = document.getElementById('edit-desc').value;
-            const content = document.getElementById('rich-text-editor').innerHTML;
-
-            if (editType === 'product') {
-                const data = { name, price, desc, image: document.getElementById('edit-preview').src };
-                if (editingId) {
-                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', editingId), data);
-                } else {
-                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'products'), data);
-                }
-            } else {
-                const data = { title: name, content };
-                if (editingId) {
-                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'blogs', editingId), data);
-                } else {
-                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'blogs'), data);
-                }
-            }
-            closeEditorModal();
-        };
-
-        window.deleteProduct = async (id) => {
-            if (confirm("Are you sure you want to delete this artifact?")) {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', id));
-            }
-        };
-
-        window.deleteBlog = async (id) => {
-            if (confirm("Are you sure you want to delete this transmission?")) {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'blogs', id));
-            }
-        };
-
-        function renderAdminProducts() {
-            const list = document.getElementById('admin-products-list');
-            list.innerHTML = window.appData.products.map(p => `
-                <div class="glass-panel p-4 rounded-xl flex items-center justify-between">
-                    <div class="flex items-center gap-4">
-                        <img src="${p.image}" class="w-12 h-12 rounded bg-black">
-                        <div>
-                            <div class="font-bold">${p.name}</div>
-                            <div class="text-xs text-gray-500">${p.price} CR</div>
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button onclick="openProductModal('${p.id}')" class="p-2 bg-blue-500/20 text-blue-400 rounded hover:bg-blue-500 hover:text-white transition-all"><i data-lucide="edit-2"></i></button>
-                        <button onclick="deleteProduct('${p.id}')" class="p-2 bg-red-500/20 text-red-400 rounded hover:bg-red-500 hover:text-white transition-all"><i data-lucide="trash-2"></i></button>
-                    </div>
-                </div>
-            `).join('');
-            lucide.createIcons();
-        }
-
-        function renderAdminBlogs() {
-            const list = document.getElementById('admin-blogs-list');
-            list.innerHTML = window.appData.blogs.map(b => `
-                <div class="glass-panel p-4 rounded-xl flex items-center justify-between">
-                    <div class="font-bold">${b.title}</div>
-                    <div class="flex gap-2">
-                        <button onclick="openBlogModal('${b.id}')" class="p-2 bg-purple-500/20 text-purple-400 rounded hover:bg-purple-500 hover:text-white transition-all"><i data-lucide="edit-2"></i></button>
-                        <button onclick="deleteBlog('${b.id}')" class="p-2 bg-red-500/20 text-red-400 rounded hover:bg-red-500 hover:text-white transition-all"><i data-lucide="trash-2"></i></button>
-                    </div>
-                </div>
-            `).join('');
-            lucide.createIcons();
-        }
-
-        window.setAdminTab = (tab) => {
-            document.querySelectorAll('.admin-tab').forEach(b => {
-                b.classList.remove('active', 'bg-yellow-500', 'text-black');
-                b.classList.add('bg-gray-800');
-            });
-            event.target.classList.add('active', 'bg-yellow-500', 'text-black');
-            document.getElementById('admin-products-panel').classList.toggle('hidden', tab !== 'products');
-            document.getElementById('admin-blogs-panel').classList.toggle('hidden', tab !== 'blogs');
-        };
-
-        window.formatDoc = (cmd, val) => {
-            document.execCommand(cmd, false, val);
-            document.getElementById('rich-text-editor').focus();
-        };
-
-        document.getElementById('product-search').oninput = renderProducts;
-
     </script>
 </body>
 </html>
